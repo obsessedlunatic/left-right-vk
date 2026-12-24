@@ -235,11 +235,20 @@ window.YG = (function() {
   var vkReady = false;
   window.YG_LANG = "ru";
 
+  function preloadAds() {
+    if (!window.vkBridge) return;
+    try {
+      window.vkBridge.send("VKWebAppCheckNativeAds", { ad_format: "reward" }).catch(function() {});
+      window.vkBridge.send("VKWebAppCheckNativeAds", { ad_format: "interstitial" }).catch(function() {});
+    } catch (e) {}
+  }
+
   function initVK() {
     if (vkReady || !window.vkBridge) return;
     vkReady = true;
     try {
       window.vkBridge.send("VKWebAppInit");
+      preloadAds();
     } catch (e) {}
   }
 
@@ -260,10 +269,12 @@ window.YG = (function() {
       window.vkBridge.send("VKWebAppShowNativeAds", { ad_format: "interstitial" })
         .then(function() {
           api._adOpen(false);
+          preloadAds();
           cb && cb();
         })
         .catch(function() {
           api._adOpen(false);
+          preloadAds();
           cb && cb();
         });
     },
@@ -274,10 +285,12 @@ window.YG = (function() {
       window.vkBridge.send("VKWebAppShowNativeAds", { ad_format: "reward" })
         .then(function(data) {
           api._adOpen(false);
+          preloadAds();
           onDone && onDone(Boolean(data && data.result));
         })
         .catch(function() {
           api._adOpen(false);
+          preloadAds();
           onDone && onDone(false);
         });
     },
@@ -286,7 +299,6 @@ window.YG = (function() {
   return api;
 })();
 </script>
-
 
 <script>
 "use strict";
@@ -2187,7 +2199,7 @@ function doRevive(){
   saveRun();
 }
 $("btnRevive").addEventListener("click",function(){
-  if(!window.YSDK){doRevive();return;} /* локальный запуск без SDK */
+  if(!window.vkBridge && !window.Telegram && !window.Adsgram){doRevive();return;}
   YG.rewarded(function(ok){if(ok)doRevive();});
 });
 $("btnStart").addEventListener("click",function(){
